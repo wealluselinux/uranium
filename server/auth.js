@@ -4,10 +4,10 @@ import { getDb } from "./db.js";
 
 const router = express.Router();
 
-const SESSION_COOKIE_NAME = "uranium_session";
+export const SESSION_COOKIE_NAME = "uranium_session";
 const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 14; // 14 days
-const VALID_SEEDS = new Set(["sage", "lavender", "ocean", "cyan", "coral"]);
-const MAX_AVATAR_URL_LENGTH = 350_000; // ~250KB base64 image
+export const VALID_SEEDS = new Set(["sage", "lavender", "ocean", "cyan", "coral"]);
+const MAX_IMAGE_DATA_URL_LENGTH = 350_000; // ~250KB base64 image
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -41,10 +41,10 @@ function validatePasswordStrength(password) {
   return null;
 }
 
-function sanitizeAvatarUrl(rawUrl) {
+export function sanitizeImageDataUrl(rawUrl) {
   const url = String(rawUrl || "").trim();
   if (!url) return "";
-  if (url.length > MAX_AVATAR_URL_LENGTH) {
+  if (url.length > MAX_IMAGE_DATA_URL_LENGTH) {
     return null;
   }
   if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(url)) {
@@ -85,8 +85,7 @@ async function createSession(userId) {
   return token;
 }
 
-export async function getUserFromRequest(req) {
-  const token = req.cookies?.[SESSION_COOKIE_NAME];
+export async function getUserFromToken(token) {
   if (!token) return null;
 
   const db = getDb();
@@ -120,6 +119,25 @@ export async function getUserFromRequest(req) {
     status: String(row.status || "online"),
     createdAt: String(row.created_at),
   };
+}
+
+export async function getUserFromRequest(req) {
+  const token = req.cookies?.[SESSION_COOKIE_NAME];
+  return getUserFromToken(token);
+}
+
+export async function requireAuth(req, res, next) {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) {
+      return res.status(401).json({ error: "Authentication required." });
+    }
+    req.user = user;
+    return next();
+  } catch (err) {
+    console.error("[requireAuth] error:", err);
+    return res.status(500).json({ error: "Unable to verify session." });
+  }
 }
 
 // POST /api/auth/check — live email or username availability check for multi-step signup
@@ -198,7 +216,7 @@ router.post("/signup", async (req, res) => {
       return res.status(400).json({ error: "Passwords do not match." });
     }
 
-    const avatarUrl = sanitizeAvatarUrl(req.body?.avatarUrl);
+    const avatarUrl = sanitizeImageDataUrl(req.body?.avatarUrl);
     if (avatarUrl === null) {
       return res.status(400).json({
         error: "Profile picture must be a valid image under 250KB.",

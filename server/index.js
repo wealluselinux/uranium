@@ -1,10 +1,14 @@
 import "dotenv/config";
+import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import cookieParser from "cookie-parser";
 import { initDatabase, checkDatabaseHealth } from "./db.js";
 import authRouter from "./auth.js";
+import friendsRouter from "./friends.js";
+import serversRouter from "./servers.js";
+import { initRealtime } from "./realtime.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,6 +23,8 @@ app.use(cookieParser());
 
 // API routes
 app.use("/api/auth", authRouter);
+app.use("/api", friendsRouter);
+app.use("/api", serversRouter);
 
 app.get("/api/health", async (_req, res) => {
   try {
@@ -70,7 +76,10 @@ async function start() {
     console.error("[uranium] Warning: Database failed to initialize on boot:", err.message);
   }
 
-  app.listen(PORT, () => {
+  const server = http.createServer(app);
+  initRealtime(server);
+
+  server.listen(PORT, () => {
     console.log(`[uranium] Server running on http://localhost:${PORT}`);
   });
 }

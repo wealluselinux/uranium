@@ -1,6 +1,6 @@
 {
   "name": "uranium",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Uranium — A Material You / Material Design 3 messaging platform powered by Turso",
   "main": "server/index.js",
   "type": "module",
@@ -15,6 +15,7 @@
     "@libsql/client": "^0.14.0",
     "cookie-parser": "^1.4.7",
     "dotenv": "^16.4.7",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
   }
 }

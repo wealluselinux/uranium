@@ -3,46 +3,57 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Uranium — Workspace</title>
+  <title>Uranium — Chat</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400..600,0..1,0" rel="stylesheet" />
   <link rel="stylesheet" href="/css/m3-tokens.css" />
   <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/workspace.css" />
   <script src="/js/theme.js"></script>
 </head>
-<body>
-  <div class="workspace">
-    <!-- M3 Server Rail -->
-    <aside class="ws-rail" aria-label="Servers">
-      <a href="/" class="rail-icon active" title="Uranium Home">U</a>
-      <a href="/wip?area=Create%20Server" class="md-icon-btn tonal" title="Create server (work in progress)">
-        <span class="material-symbols-rounded">add</span>
-      </a>
-    </aside>
-
-    <!-- Channel Drawer -->
-    <aside class="ws-drawer" aria-label="Channels">
-      <div class="ws-drawer-header">
-        <span>Uranium HQ</span>
-        <span class="preview-pill">v0.2</span>
+<body class="ws-body">
+  <div class="workspace" id="workspaceRoot">
+    <!-- Left M3 Server Rail -->
+    <aside class="ws-rail" aria-label="Servers and Navigation">
+      <div class="ws-rail-top">
+        <button type="button" class="rail-btn active" id="homeRailBtn" title="Friends & Direct Messages">
+          <span class="material-symbols-rounded filled">bolt</span>
+        </button>
+        <div class="rail-divider" aria-hidden="true"></div>
+        <div class="rail-servers" id="serverRailList"></div>
+        <button type="button" class="rail-btn add-btn" id="openCreateServerBtn" title="Create or join a server">
+          <span class="material-symbols-rounded">add</span>
+        </button>
       </div>
 
-      <nav class="ws-channels">
-        <div class="ws-channel-item active">
-          <span class="material-symbols-rounded">tag</span>
-          welcome
+      <!-- Bottom Notifications & Quick Controls -->
+      <div class="ws-rail-bottom">
+        <button type="button" class="rail-btn notif-btn" id="notifToggleBtn" title="Notifications" aria-label="Notifications">
+          <span class="material-symbols-rounded">notifications</span>
+          <span class="notif-badge" id="notifBadge" hidden>0</span>
+        </button>
+        <button type="button" class="md-icon-btn tonal" data-theme-toggle aria-label="Toggle color mode">
+          <span class="material-symbols-rounded">light_mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Middle Drawer: Friends OR Server Channels -->
+    <aside class="ws-drawer" id="wsDrawer" aria-label="Navigation Drawer">
+      <div class="ws-drawer-header">
+        <div class="ws-drawer-title" id="drawerTitle">Friends</div>
+        <div class="ws-drawer-header-actions" id="drawerHeaderActions">
+          <button type="button" class="md-icon-btn" id="drawerAddFriendBtn" title="Add friend">
+            <span class="material-symbols-rounded">person_add</span>
+          </button>
         </div>
-        <div class="ws-channel-item">
-          <span class="material-symbols-rounded">tag</span>
-          general
-        </div>
-        <div class="ws-channel-item">
-          <span class="material-symbols-rounded">campaign</span>
-          announcements
-        </div>
-      </nav>
+      </div>
+
+      <div class="ws-drawer-scroll" id="drawerContent">
+        <!-- Populated dynamically by /js/app.js -->
+      </div>
 
       <div class="ws-user-bar">
         <div class="ws-user-info">
@@ -52,20 +63,33 @@
             <span id="userHandle">@...</span>
           </div>
         </div>
-        <button class="md-icon-btn" id="logoutBtn" title="Sign out" aria-label="Sign out">
-          <span class="material-symbols-rounded">logout</span>
-        </button>
+        <div class="ws-user-actions">
+          <button type="button" class="md-icon-btn" id="logoutBtn" title="Sign out" aria-label="Sign out">
+            <span class="material-symbols-rounded">logout</span>
+          </button>
+        </div>
       </div>
     </aside>
 
-    <!-- Main Stage -->
+    <!-- Main Chat Stage -->
     <main class="ws-stage">
       <header class="ws-stage-header">
-        <div class="preview-channel">
-          <span class="material-symbols-rounded">tag</span>
-          welcome
+        <div class="ws-stage-title-wrap">
+          <button type="button" class="md-icon-btn mobile-drawer-btn" id="mobileDrawerToggle" aria-label="Toggle sidebar">
+            <span class="material-symbols-rounded">menu</span>
+          </button>
+          <div class="preview-channel" id="stageHeaderTitle">
+            <span class="material-symbols-rounded">group</span>
+            <span>Home</span>
+          </div>
+          <span class="stage-topic" id="stageTopic"></span>
         </div>
+
         <div class="top-actions">
+          <button type="button" class="md-btn md-btn-tonal invite-chip-btn" id="copyInviteBtn" hidden>
+            <span class="material-symbols-rounded">link</span>
+            <span id="inviteCodeLabel">Invite</span>
+          </button>
           <div class="seed-picker" role="group" aria-label="Dynamic color theme">
             <button class="seed-dot" data-seed-btn="sage" title="Uranium Sage" aria-label="Sage theme"></button>
             <button class="seed-dot" data-seed-btn="lavender" title="M3 Lavender" aria-label="Lavender theme"></button>
@@ -73,87 +97,247 @@
             <button class="seed-dot" data-seed-btn="cyan" title="Electric Cyan" aria-label="Cyan theme"></button>
             <button class="seed-dot" data-seed-btn="coral" title="Coral" aria-label="Coral theme"></button>
           </div>
-          <button class="md-icon-btn tonal" data-theme-toggle aria-label="Toggle color mode">
-            <span class="material-symbols-rounded">light_mode</span>
-          </button>
         </div>
       </header>
 
-      <div class="ws-stage-body">
-        <section class="welcome-card">
-          <div class="hero-eyebrow">
-            <span class="material-symbols-rounded filled">verified</span>
-            Turso session active
+      <!-- Lonely Empty State (shown on home when no chat is selected) -->
+      <div class="ws-empty-state" id="emptyStateView">
+        <div class="lonely-card">
+          <div class="wip-emblem" aria-hidden="true">
+            <svg viewBox="0 0 100 100">
+              <path fill="var(--md-sys-color-primary-container)" d="M50 4 C57 4 61 11 68 13 C75 15 82 12 87 18 C92 24 89 31 92 38 C95 45 100 50 96 57 C92 64 85 66 83 73 C81 80 84 87 77 91 C70 95 63 91 56 94 C49 97 44 100 37 95 C30 90 29 83 22 80 C15 77 8 80 5 73 C2 66 7 60 5 53 C3 46 0 40 5 33 C10 26 17 26 21 19 C25 12 23 5 31 3 C39 1 43 4 50 4 Z"/>
+            </svg>
+            <span class="material-symbols-rounded filled">sentiment_neutral</span>
           </div>
-          <h2 id="welcomeHeading">Welcome to Uranium</h2>
+          <h1>It's lonely here. Let's change that.</h1>
           <p>
-            You are signed in and authenticated against your Turso database.
-            Next up: real-time WebSocket channels, custom servers, and direct messages.
+            Add your friends by their username to start chatting, or spin up your own server with custom channels.
           </p>
-          <div class="profile-bio-pill" id="userBioBox" style="display: none;"></div>
-          <a href="/" class="md-btn md-btn-tonal">Back to homepage</a>
-        </section>
+          <div class="lonely-actions">
+            <button type="button" class="md-btn md-btn-filled md-btn-lg" id="lonelyAddFriendBtn">
+              <span class="material-symbols-rounded">person_add</span>
+              Add Friends
+            </button>
+            <button type="button" class="md-btn md-btn-tonal md-btn-lg" id="lonelyCreateServerBtn">
+              <span class="material-symbols-rounded">add_circle</span>
+              Create a Server
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div class="ws-composer-wrap">
-        <div class="preview-composer">
-          <span class="material-symbols-rounded">add_circle</span>
-          <span>Real-time messaging coming in the next build...</span>
-        </div>
+      <!-- Live Chat Feed (hidden until a channel or DM is open) -->
+      <div class="ws-chat-container" id="chatView" hidden>
+        <div class="ws-messages-feed" id="messagesFeed"></div>
+        <form class="ws-composer-form" id="messageForm" autocomplete="off">
+          <div class="ws-composer-pill">
+            <input
+              type="text"
+              id="messageInput"
+              class="ws-composer-input"
+              placeholder="Send a message..."
+              maxlength="2000"
+              required
+            />
+            <button type="submit" class="md-btn md-btn-filled ws-send-btn" id="sendMsgBtn" aria-label="Send message">
+              <span class="material-symbols-rounded filled">send</span>
+            </button>
+          </div>
+        </form>
       </div>
     </main>
   </div>
 
-  <script>
-    const SEED_COLORS = {
-      sage: "#4C8C2B",
-      lavender: "#6750A4",
-      ocean: "#0061A4",
-      cyan: "#007BA7",
-      coral: "#B04A4F",
-    };
+  <!-- Bottom-Anchored Notifications Panel -->
+  <section class="notif-panel" id="notifPanel" aria-label="Notifications" hidden>
+    <header class="notif-panel-header">
+      <div>
+        <strong>Notifications</strong>
+        <span id="notifCountText">0 unread</span>
+      </div>
+      <div class="notif-header-actions">
+        <button type="button" class="md-btn md-btn-text" id="markReadBtn">Mark read</button>
+        <button type="button" class="md-icon-btn" id="closeNotifBtn" aria-label="Close notifications">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+    </header>
+    <div class="notif-panel-list" id="notifList">
+      <div class="notif-empty">No notifications yet.</div>
+    </div>
+  </section>
 
-    async function loadSession() {
-      try {
-        const res = await fetch("/api/auth/me");
-        if (!res.ok) {
-          window.location.href = "/login";
-          return;
-        }
-        const { user } = await res.json();
-        document.getElementById("userDisplayName").textContent = user.displayName;
-        document.getElementById("userHandle").textContent = "@" + user.username;
-        document.getElementById("welcomeHeading").textContent = "Welcome to Uranium, " + user.displayName;
+  <!-- Modal Backdrop -->
+  <div class="md-modal-backdrop" id="modalBackdrop" hidden></div>
 
-        const avatarEl = document.getElementById("userAvatar");
-        if (user.avatarUrl) {
-          avatarEl.innerHTML = "";
-          const img = document.createElement("img");
-          img.src = user.avatarUrl;
-          img.alt = user.displayName;
-          avatarEl.appendChild(img);
-        } else {
-          avatarEl.textContent = user.displayName.charAt(0).toUpperCase();
-          avatarEl.style.background = SEED_COLORS[user.avatarSeed] || SEED_COLORS.sage;
-          avatarEl.style.color = "#FFFFFF";
-        }
+  <!-- Modal 1: Add Friend -->
+  <div class="md-dialog" id="addFriendModal" role="dialog" aria-modal="true" aria-labelledby="addFriendTitle" hidden>
+    <div class="md-dialog-header">
+      <h2 id="addFriendTitle">Add a friend</h2>
+      <button type="button" class="md-icon-btn" data-close-modal aria-label="Close">
+        <span class="material-symbols-rounded">close</span>
+      </button>
+    </div>
+    <p class="md-dialog-desc">Enter your friend's exact Uranium username. They'll get a notification right away.</p>
+    <div class="alert-banner" id="friendModalAlert">
+      <span class="material-symbols-rounded">error</span>
+      <span id="friendModalAlertText"></span>
+    </div>
+    <div class="success-banner" id="friendModalSuccess">
+      <span class="material-symbols-rounded filled">check_circle</span>
+      <span id="friendModalSuccessText"></span>
+    </div>
+    <form class="auth-form" id="addFriendForm">
+      <div class="md-field">
+        <label for="friendUsernameInput">Username</label>
+        <div class="input-wrap has-prefix">
+          <span class="input-prefix">@</span>
+          <input class="md-input" id="friendUsernameInput" type="text" placeholder="username" required />
+        </div>
+      </div>
+      <div class="md-dialog-actions">
+        <button type="button" class="md-btn md-btn-text" data-close-modal>Cancel</button>
+        <button type="submit" class="md-btn md-btn-filled" id="sendFriendReqBtn">Send request</button>
+      </div>
+    </form>
+  </div>
 
-        if (user.bio) {
-          const bioBox = document.getElementById("userBioBox");
-          bioBox.textContent = user.bio;
-          bioBox.style.display = "block";
-        }
-      } catch (_err) {
-        window.location.href = "/login";
-      }
-    }
+  <!-- Modal 2: Create or Join Server -->
+  <div class="md-dialog" id="serverModal" role="dialog" aria-modal="true" aria-labelledby="serverModalTitle" hidden>
+    <div class="md-dialog-header">
+      <h2 id="serverModalTitle">Create a server</h2>
+      <button type="button" class="md-icon-btn" data-close-modal aria-label="Close">
+        <span class="material-symbols-rounded">close</span>
+      </button>
+    </div>
 
-    document.getElementById("logoutBtn").addEventListener("click", async () => {
-      await fetch("/api/auth/logout", { method: "POST" });
-      window.location.href = "/login";
-    });
+    <div class="segmented-group" role="tablist">
+      <button type="button" class="segmented-btn" id="tabCreateServer" aria-selected="true">Create new</button>
+      <button type="button" class="segmented-btn" id="tabJoinServer" aria-selected="false">Join with code</button>
+    </div>
 
-    loadSession();
-  </script>
+    <div class="alert-banner" id="serverModalAlert">
+      <span class="material-symbols-rounded">error</span>
+      <span id="serverModalAlertText"></span>
+    </div>
+
+    <!-- Create Server Form -->
+    <form class="auth-form" id="createServerForm">
+      <div class="avatar-picker-box compact">
+        <div class="avatar-preview-lg sm" id="serverIconPreview">S</div>
+        <input type="file" id="serverIconFile" accept="image/*" hidden />
+        <div class="avatar-upload-actions">
+          <button type="button" class="md-btn md-btn-tonal" id="uploadServerIconBtn">
+            <span class="material-symbols-rounded">add_photo_alternate</span>
+            Server picture
+          </button>
+          <button type="button" class="md-btn md-btn-text" id="removeServerIconBtn" style="display: none;">
+            Remove
+          </button>
+        </div>
+        <div class="avatar-presets" role="group" aria-label="Server color badge">
+          <button type="button" class="avatar-preset" data-server-seed="sage" aria-pressed="true"></button>
+          <button type="button" class="avatar-preset" data-server-seed="lavender" aria-pressed="false"></button>
+          <button type="button" class="avatar-preset" data-server-seed="ocean" aria-pressed="false"></button>
+          <button type="button" class="avatar-preset" data-server-seed="cyan" aria-pressed="false"></button>
+          <button type="button" class="avatar-preset" data-server-seed="coral" aria-pressed="false"></button>
+        </div>
+      </div>
+
+      <div class="md-field">
+        <label for="serverNameInput">Server name</label>
+        <input class="md-input" id="serverNameInput" type="text" maxlength="50" placeholder="My Awesome Server" required />
+      </div>
+
+      <div class="md-field">
+        <label for="serverDescInput">Description (optional)</label>
+        <input class="md-input" id="serverDescInput" type="text" maxlength="200" placeholder="What is this community about?" />
+      </div>
+
+      <div class="md-field">
+        <label for="serverFirstChannelInput">First channel name</label>
+        <div class="input-wrap has-prefix">
+          <span class="input-prefix">#</span>
+          <input class="md-input" id="serverFirstChannelInput" type="text" maxlength="32" value="general" />
+        </div>
+      </div>
+
+      <div class="md-dialog-actions">
+        <button type="button" class="md-btn md-btn-text" data-close-modal>Cancel</button>
+        <button type="submit" class="md-btn md-btn-filled" id="createServerSubmitBtn">Create server</button>
+      </div>
+    </form>
+
+    <!-- Join Server Form -->
+    <form class="auth-form" id="joinServerForm" hidden>
+      <div class="md-field">
+        <label for="inviteCodeInput">Invite code</label>
+        <input class="md-input" id="inviteCodeInput" type="text" placeholder="UR-XXXXXX" required />
+      </div>
+      <div class="md-dialog-actions">
+        <button type="button" class="md-btn md-btn-text" data-close-modal>Cancel</button>
+        <button type="submit" class="md-btn md-btn-filled" id="joinServerSubmitBtn">Join server</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal 3: Create Custom Channel -->
+  <div class="md-dialog" id="channelModal" role="dialog" aria-modal="true" aria-labelledby="channelModalTitle" hidden>
+    <div class="md-dialog-header">
+      <h2 id="channelModalTitle">Create channel</h2>
+      <button type="button" class="md-icon-btn" data-close-modal aria-label="Close">
+        <span class="material-symbols-rounded">close</span>
+      </button>
+    </div>
+    <div class="alert-banner" id="channelModalAlert">
+      <span class="material-symbols-rounded">error</span>
+      <span id="channelModalAlertText"></span>
+    </div>
+    <form class="auth-form" id="createChannelForm">
+      <div class="md-field">
+        <label for="channelNameInput">Channel name</label>
+        <div class="input-wrap has-prefix">
+          <span class="input-prefix">#</span>
+          <input class="md-input" id="channelNameInput" type="text" maxlength="32" placeholder="memes-and-clips" required />
+        </div>
+      </div>
+
+      <div class="md-field">
+        <label>Channel type</label>
+        <div class="channel-type-grid">
+          <label class="channel-type-option">
+            <input type="radio" name="channelType" value="text" checked />
+            <span class="material-symbols-rounded">tag</span>
+            <span>Text</span>
+          </label>
+          <label class="channel-type-option">
+            <input type="radio" name="channelType" value="announcement" />
+            <span class="material-symbols-rounded">campaign</span>
+            <span>News</span>
+          </label>
+          <label class="channel-type-option">
+            <input type="radio" name="channelType" value="forum" />
+            <span class="material-symbols-rounded">forum</span>
+            <span>Forum</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="md-field">
+        <label for="channelTopicInput">Topic (optional)</label>
+        <input class="md-input" id="channelTopicInput" type="text" maxlength="140" placeholder="What should people post here?" />
+      </div>
+
+      <div class="md-dialog-actions">
+        <button type="button" class="md-btn md-btn-text" data-close-modal>Cancel</button>
+        <button type="submit" class="md-btn md-btn-filled" id="createChannelSubmitBtn">Create channel</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Toast Snackbar -->
+  <div class="md-snackbar" id="snackbar" role="status" aria-live="polite" hidden></div>
+
+  <script src="/js/app.js"></script>
 </body>
 </html>
