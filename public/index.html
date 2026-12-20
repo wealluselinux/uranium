@@ -28,7 +28,7 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="#features" class="nav-link">Features</a>
         <a href="#material-you" class="nav-link">Material You</a>
-        <a href="/login?mode=signup" class="nav-link">Get started</a>
+        <a href="/account-create" class="nav-link">Get started</a>
       </nav>
 
       <div class="top-actions">
@@ -64,7 +64,7 @@
           </p>
 
           <div class="hero-cta">
-            <a href="/login?mode=signup" id="heroPrimaryBtn" class="md-btn md-btn-filled md-btn-lg">
+            <a href="/account-create" id="heroPrimaryBtn" class="md-btn md-btn-filled md-btn-lg">
               <span class="material-symbols-rounded">rocket_launch</span>
               Create free account
             </a>
@@ -169,7 +169,7 @@
             <h2>Ready to claim your username?</h2>
             <p>Create your Uranium account now and jump straight into the web workspace.</p>
           </div>
-          <a href="/login?mode=signup" class="md-btn md-btn-filled md-btn-lg">
+          <a href="/account-create" class="md-btn md-btn-filled md-btn-lg">
             Get started
             <span class="material-symbols-rounded">arrow_forward</span>
           </a>
@@ -186,7 +186,6 @@
   </footer>
 
   <script>
-    // If the user is already signed in, update header/hero CTAs to jump straight into /app
     fetch("/api/auth/me")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {

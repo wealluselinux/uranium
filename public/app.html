@@ -17,16 +17,16 @@
     <!-- M3 Server Rail -->
     <aside class="ws-rail" aria-label="Servers">
       <a href="/" class="rail-icon active" title="Uranium Home">U</a>
-      <button class="md-icon-btn tonal" title="Create server (coming soon)">
+      <a href="/wip?area=Create%20Server" class="md-icon-btn tonal" title="Create server (work in progress)">
         <span class="material-symbols-rounded">add</span>
-      </button>
+      </a>
     </aside>
 
     <!-- Channel Drawer -->
     <aside class="ws-drawer" aria-label="Channels">
       <div class="ws-drawer-header">
         <span>Uranium HQ</span>
-        <span class="preview-pill">v0.1</span>
+        <span class="preview-pill">v0.2</span>
       </div>
 
       <nav class="ws-channels">
@@ -46,7 +46,7 @@
 
       <div class="ws-user-bar">
         <div class="ws-user-info">
-          <div class="msg-avatar accent" id="userInitial">?</div>
+          <div class="msg-avatar accent" id="userAvatar">?</div>
           <div class="ws-user-meta">
             <strong id="userDisplayName">Loading...</strong>
             <span id="userHandle">@...</span>
@@ -90,6 +90,7 @@
             You are signed in and authenticated against your Turso database.
             Next up: real-time WebSocket channels, custom servers, and direct messages.
           </p>
+          <div class="profile-bio-pill" id="userBioBox" style="display: none;"></div>
           <a href="/" class="md-btn md-btn-tonal">Back to homepage</a>
         </section>
       </div>
@@ -104,6 +105,14 @@
   </div>
 
   <script>
+    const SEED_COLORS = {
+      sage: "#4C8C2B",
+      lavender: "#6750A4",
+      ocean: "#0061A4",
+      cyan: "#007BA7",
+      coral: "#B04A4F",
+    };
+
     async function loadSession() {
       try {
         const res = await fetch("/api/auth/me");
@@ -114,8 +123,26 @@
         const { user } = await res.json();
         document.getElementById("userDisplayName").textContent = user.displayName;
         document.getElementById("userHandle").textContent = "@" + user.username;
-        document.getElementById("userInitial").textContent = user.displayName.charAt(0).toUpperCase();
         document.getElementById("welcomeHeading").textContent = "Welcome to Uranium, " + user.displayName;
+
+        const avatarEl = document.getElementById("userAvatar");
+        if (user.avatarUrl) {
+          avatarEl.innerHTML = "";
+          const img = document.createElement("img");
+          img.src = user.avatarUrl;
+          img.alt = user.displayName;
+          avatarEl.appendChild(img);
+        } else {
+          avatarEl.textContent = user.displayName.charAt(0).toUpperCase();
+          avatarEl.style.background = SEED_COLORS[user.avatarSeed] || SEED_COLORS.sage;
+          avatarEl.style.color = "#FFFFFF";
+        }
+
+        if (user.bio) {
+          const bioBox = document.getElementById("userBioBox");
+          bioBox.textContent = user.bio;
+          bioBox.style.display = "block";
+        }
       } catch (_err) {
         window.location.href = "/login";
       }

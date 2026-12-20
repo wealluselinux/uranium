@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-seed="sage">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Work in progress — Uranium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400..600,0..1,0" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/m3-tokens.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+</head>
+<body class="auth-page">
+  <header class="top-bar">
+    <div class="container top-bar-inner">
+      <a href="/" class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 100 100">
+            <path fill="var(--md-sys-color-primary-container)" d="M50 4 C57 4 61 11 68 13 C75 15 82 12 87 18 C92 24 89 31 92 38 C95 45 100 50 96 57 C92 64 85 66 83 73 C81 80 84 87 77 91 C70 95 63 91 56 94 C49 97 44 100 37 95 C30 90 29 83 22 80 C15 77 8 80 5 73 C2 66 7 60 5 53 C3 46 0 40 5 33 C10 26 17 26 21 19 C25 12 23 5 31 3 C39 1 43 4 50 4 Z"/>
+          </svg>
+          <span class="material-symbols-rounded filled">bolt</span>
+        </span>
+        Uranium
+      </a>
+      <div class="top-actions">
+        <button class="md-icon-btn tonal" data-theme-toggle aria-label="Toggle color mode">
+          <span class="material-symbols-rounded">light_mode</span>
+        </button>
+        <a href="/" class="md-btn md-btn-text">Back home</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-main">
+    <section class="wip-card" aria-labelledby="wipHeading">
+      <div class="wip-emblem" aria-hidden="true">
+        <svg viewBox="0 0 100 100">
+          <path fill="var(--md-sys-color-primary-container)" d="M50 4 C57 4 61 11 68 13 C75 15 82 12 87 18 C92 24 89 31 92 38 C95 45 100 50 96 57 C92 64 85 66 83 73 C81 80 84 87 77 91 C70 95 63 91 56 94 C49 97 44 100 37 95 C30 90 29 83 22 80 C15 77 8 80 5 73 C2 66 7 60 5 53 C3 46 0 40 5 33 C10 26 17 26 21 19 C25 12 23 5 31 3 C39 1 43 4 50 4 Z"/>
+        </svg>
+        <span class="material-symbols-rounded filled">construction</span>
+      </div>
+
+      <div class="hero-eyebrow" id="wipAreaBadge">
+        <span class="material-symbols-rounded">schedule</span>
+        <span id="wipAreaText">Work in progress</span>
+      </div>
+
+      <h1 id="wipHeading">Work in progress</h1>
+      <p>
+        Sorry, this is still a work in progress. We're currently working on this area. Come back later.
+      </p>
+
+      <div class="wip-actions">
+        <a href="/login" class="md-btn md-btn-filled">
+          <span class="material-symbols-rounded">arrow_back</span>
+          Back to sign in
+        </a>
+        <a href="/" class="md-btn md-btn-tonal">Go home</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const customArea = params.get("area");
+    const areaText = document.getElementById("wipAreaText");
+
+    if (customArea) {
+      areaText.textContent = customArea;
+      document.title = `${customArea} — Uranium`;
+    } else if (window.location.pathname.includes("forgot-password")) {
+      areaText.textContent = "Forgot password";
+      document.title = "Forgot password — Uranium";
+    }
+  </script>
+</body>
+</html>

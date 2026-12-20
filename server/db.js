@@ -23,6 +23,17 @@ export function getDb() {
   return dbClient;
 }
 
+async function ensureColumn(db, table, columnDef) {
+  try {
+    await db.execute(`ALTER TABLE ${table} ADD COLUMN ${columnDef}`);
+  } catch (err) {
+    const msg = String(err?.message || "").toLowerCase();
+    if (!msg.includes("duplicate column name")) {
+      throw err;
+    }
+  }
+}
+
 export async function initDatabase() {
   const db = getDb();
 
@@ -34,7 +45,9 @@ export async function initDatabase() {
         display_name TEXT NOT NULL,
         email TEXT NOT NULL UNIQUE COLLATE NOCASE,
         password_hash TEXT NOT NULL,
-        avatar_seed TEXT NOT NULL DEFAULT 'lavender',
+        avatar_seed TEXT NOT NULL DEFAULT 'sage',
+        avatar_url TEXT NOT NULL DEFAULT '',
+        bio TEXT NOT NULL DEFAULT '',
         status TEXT NOT NULL DEFAULT 'online',
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       )`,
@@ -50,6 +63,10 @@ export async function initDatabase() {
     ],
     "write"
   );
+
+  // Safe migrations for existing Turso databases created before v0.2
+  await ensureColumn(db, "users", "avatar_url TEXT NOT NULL DEFAULT ''");
+  await ensureColumn(db, "users", "bio TEXT NOT NULL DEFAULT ''");
 
   initialized = true;
   return true;

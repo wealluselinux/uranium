@@ -6,6 +6,8 @@ const router = express.Router();
 
 const SESSION_COOKIE_NAME = "uranium_session";
 const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 14; // 14 days
+const VALID_SEEDS = new Set(["sage", "lavender", "ocean", "cyan", "coral"]);
+const MAX_AVATAR_URL_LENGTH = 350_000; // ~250KB base64 image
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -21,6 +23,34 @@ function verifyPassword(password, storedHash) {
   const storedBuffer = Buffer.from(keyHex, "hex");
   if (derivedBuffer.length !== storedBuffer.length) return false;
   return crypto.timingSafeEqual(derivedBuffer, storedBuffer);
+}
+
+function validatePasswordStrength(password) {
+  if (password.length < 8) {
+    return "Password must be at least 8 characters long.";
+  }
+  if (!/[A-Z]/.test(password)) {
+    return "Password must include at least one uppercase letter.";
+  }
+  if (!/[0-9]/.test(password)) {
+    return "Password must include at least one number.";
+  }
+  if (!/[^A-Za-z0-9]/.test(password)) {
+    return "Password must include at least one special character.";
+  }
+  return null;
+}
+
+function sanitizeAvatarUrl(rawUrl) {
+  const url = String(rawUrl || "").trim();
+  if (!url) return "";
+  if (url.length > MAX_AVATAR_URL_LENGTH) {
+    return null;
+  }
+  if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(url)) {
+    return null;
+  }
+  return url;
 }
 
 function setSessionCookie(res, token) {
@@ -61,7 +91,7 @@ export async function getUserFromRequest(req) {
 
   const db = getDb();
   const result = await db.execute({
-    sql: `SELECT u.id, u.username, u.display_name, u.email, u.avatar_seed, u.status, u.created_at, s.expires_at
+    sql: `SELECT u.id, u.username, u.display_name, u.email, u.avatar_seed, u.avatar_url, u.bio, u.status, u.created_at, s.expires_at
           FROM sessions s
           JOIN users u ON u.id = s.user_id
           WHERE s.token = ?`,
@@ -84,11 +114,58 @@ export async function getUserFromRequest(req) {
     username: String(row.username),
     displayName: String(row.display_name),
     email: String(row.email),
-    avatarSeed: String(row.avatar_seed),
-    status: String(row.status),
+    avatarSeed: String(row.avatar_seed || "sage"),
+    avatarUrl: String(row.avatar_url || ""),
+    bio: String(row.bio || ""),
+    status: String(row.status || "online"),
     createdAt: String(row.created_at),
   };
 }
+
+// POST /api/auth/check — live email or username availability check for multi-step signup
+router.post("/check", async (req, res) => {
+  try {
+    const db = getDb();
+
+    if (typeof req.body?.email === "string") {
+      const email = req.body.email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ available: false, error: "Please enter a valid email address." });
+      }
+      const existing = await db.execute({
+        sql: "SELECT id FROM users WHERE email = ? LIMIT 1",
+        args: [email],
+      });
+      if (existing.rows.length > 0) {
+        return res.json({ available: false, error: "An account with this email already exists." });
+      }
+      return res.json({ available: true });
+    }
+
+    if (typeof req.body?.username === "string") {
+      const username = req.body.username.trim();
+      if (!/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
+        return res.status(400).json({
+          available: false,
+          error: "Username must be 3-24 characters using letters, numbers, or underscores.",
+        });
+      }
+      const existing = await db.execute({
+        sql: "SELECT id FROM users WHERE username = ? LIMIT 1",
+        args: [username],
+      });
+      if (existing.rows.length > 0) {
+        return res.json({ available: false, error: "That username is already taken." });
+      }
+      return res.json({ available: true });
+    }
+
+    return res.status(400).json({ available: false, error: "Provide an email or username to check." });
+  } catch (err) {
+    console.error("[auth/check] error:", err);
+    return res.status(500).json({ available: false, error: "Unable to verify availability right now." });
+  }
+});
 
 // POST /api/auth/signup
 router.post("/signup", async (req, res) => {
@@ -96,7 +173,15 @@ router.post("/signup", async (req, res) => {
     const rawUsername = String(req.body?.username || "").trim();
     const rawDisplayName = String(req.body?.displayName || "").trim();
     const rawEmail = String(req.body?.email || "").trim().toLowerCase();
+    const rawBio = String(req.body?.bio || "").trim().slice(0, 160);
+    const rawSeed = String(req.body?.avatarSeed || "sage").trim().toLowerCase();
     const password = String(req.body?.password || "");
+    const confirmPassword =
+      typeof req.body?.confirmPassword === "string" ? req.body.confirmPassword : null;
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
+    }
 
     if (!/^[a-zA-Z0-9_]{3,24}$/.test(rawUsername)) {
       return res.status(400).json({
@@ -104,19 +189,24 @@ router.post("/signup", async (req, res) => {
       });
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
-      return res.status(400).json({
-        error: "Please enter a valid email address.",
-      });
+    const passwordError = validatePasswordStrength(password);
+    if (passwordError) {
+      return res.status(400).json({ error: passwordError });
     }
 
-    if (password.length < 8) {
+    if (confirmPassword !== null && confirmPassword !== password) {
+      return res.status(400).json({ error: "Passwords do not match." });
+    }
+
+    const avatarUrl = sanitizeAvatarUrl(req.body?.avatarUrl);
+    if (avatarUrl === null) {
       return res.status(400).json({
-        error: "Password must be at least 8 characters long.",
+        error: "Profile picture must be a valid image under 250KB.",
       });
     }
 
     const displayName = rawDisplayName.slice(0, 32) || rawUsername;
+    const avatarSeed = VALID_SEEDS.has(rawSeed) ? rawSeed : "sage";
     const db = getDb();
 
     const existing = await db.execute({
@@ -134,13 +224,11 @@ router.post("/signup", async (req, res) => {
 
     const userId = crypto.randomUUID();
     const passwordHash = hashPassword(password);
-    const seeds = ["lavender", "ocean", "sage", "cyan", "coral"];
-    const avatarSeed = seeds[Math.floor(Math.random() * seeds.length)];
 
     await db.execute({
-      sql: `INSERT INTO users (id, username, display_name, email, password_hash, avatar_seed)
-            VALUES (?, ?, ?, ?, ?, ?)`,
-      args: [userId, rawUsername, displayName, rawEmail, passwordHash, avatarSeed],
+      sql: `INSERT INTO users (id, username, display_name, email, password_hash, avatar_seed, avatar_url, bio)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [userId, rawUsername, displayName, rawEmail, passwordHash, avatarSeed, avatarUrl, rawBio],
     });
 
     const token = await createSession(userId);
@@ -153,6 +241,8 @@ router.post("/signup", async (req, res) => {
         displayName,
         email: rawEmail,
         avatarSeed,
+        avatarUrl,
+        bio: rawBio,
         status: "online",
       },
     });
@@ -174,7 +264,7 @@ router.post("/login", async (req, res) => {
 
     const db = getDb();
     const result = await db.execute({
-      sql: `SELECT id, username, display_name, email, password_hash, avatar_seed, status
+      sql: `SELECT id, username, display_name, email, password_hash, avatar_seed, avatar_url, bio, status
             FROM users
             WHERE email = ? OR username = ?
             LIMIT 1`,
@@ -200,8 +290,10 @@ router.post("/login", async (req, res) => {
         username: String(user.username),
         displayName: String(user.display_name),
         email: String(user.email),
-        avatarSeed: String(user.avatar_seed),
-        status: String(user.status),
+        avatarSeed: String(user.avatar_seed || "sage"),
+        avatarUrl: String(user.avatar_url || ""),
+        bio: String(user.bio || ""),
+        status: String(user.status || "online"),
       },
     });
   } catch (err) {
