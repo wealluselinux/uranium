@@ -1,0 +1,74 @@
+import "dotenv/config";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import express from "express";
+import cookieParser from "cookie-parser";
+import { initDatabase, checkDatabaseHealth } from "./db.js";
+import authRouter from "./auth.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const publicDir = path.join(__dirname, "..", "public");
+
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
+
+app.set("trust proxy", 1);
+app.use(express.json({ limit: "1mb" }));
+app.use(cookieParser());
+
+// API routes
+app.use("/api/auth", authRouter);
+
+app.get("/api/health", async (_req, res) => {
+  try {
+    const dbStatus = await checkDatabaseHealth();
+    res.json({
+      status: "ok",
+      app: "Uranium",
+      database: dbStatus,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    res.status(503).json({
+      status: "error",
+      app: "Uranium",
+      error: err.message || "Database connection failed",
+    });
+  }
+});
+
+// Clean page routes
+app.get("/login", (_req, res) => {
+  res.sendFile(path.join(publicDir, "login.html"));
+});
+
+app.get("/signup", (_req, res) => {
+  res.sendFile(path.join(publicDir, "login.html"));
+});
+
+app.get("/app", (_req, res) => {
+  res.sendFile(path.join(publicDir, "app.html"));
+});
+
+// Static assets & homepage
+app.use(express.static(publicDir));
+
+app.get("*", (_req, res) => {
+  res.sendFile(path.join(publicDir, "index.html"));
+});
+
+async function start() {
+  try {
+    await initDatabase();
+    console.log("[uranium] Turso database initialized.");
+  } catch (err) {
+    console.error("[uranium] Warning: Database failed to initialize on boot:", err.message);
+  }
+
+  app.listen(PORT, () => {
+    console.log(`[uranium] Server running on http://localhost:${PORT}`);
+  });
+}
+
+start();

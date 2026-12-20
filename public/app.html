@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-seed="sage">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uranium — Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400..600,0..1,0" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/m3-tokens.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+</head>
+<body>
+  <div class="workspace">
+    <!-- M3 Server Rail -->
+    <aside class="ws-rail" aria-label="Servers">
+      <a href="/" class="rail-icon active" title="Uranium Home">U</a>
+      <button class="md-icon-btn tonal" title="Create server (coming soon)">
+        <span class="material-symbols-rounded">add</span>
+      </button>
+    </aside>
+
+    <!-- Channel Drawer -->
+    <aside class="ws-drawer" aria-label="Channels">
+      <div class="ws-drawer-header">
+        <span>Uranium HQ</span>
+        <span class="preview-pill">v0.1</span>
+      </div>
+
+      <nav class="ws-channels">
+        <div class="ws-channel-item active">
+          <span class="material-symbols-rounded">tag</span>
+          welcome
+        </div>
+        <div class="ws-channel-item">
+          <span class="material-symbols-rounded">tag</span>
+          general
+        </div>
+        <div class="ws-channel-item">
+          <span class="material-symbols-rounded">campaign</span>
+          announcements
+        </div>
+      </nav>
+
+      <div class="ws-user-bar">
+        <div class="ws-user-info">
+          <div class="msg-avatar accent" id="userInitial">?</div>
+          <div class="ws-user-meta">
+            <strong id="userDisplayName">Loading...</strong>
+            <span id="userHandle">@...</span>
+          </div>
+        </div>
+        <button class="md-icon-btn" id="logoutBtn" title="Sign out" aria-label="Sign out">
+          <span class="material-symbols-rounded">logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <main class="ws-stage">
+      <header class="ws-stage-header">
+        <div class="preview-channel">
+          <span class="material-symbols-rounded">tag</span>
+          welcome
+        </div>
+        <div class="top-actions">
+          <div class="seed-picker" role="group" aria-label="Dynamic color theme">
+            <button class="seed-dot" data-seed-btn="sage" title="Uranium Sage" aria-label="Sage theme"></button>
+            <button class="seed-dot" data-seed-btn="lavender" title="M3 Lavender" aria-label="Lavender theme"></button>
+            <button class="seed-dot" data-seed-btn="ocean" title="Ocean Blue" aria-label="Ocean theme"></button>
+            <button class="seed-dot" data-seed-btn="cyan" title="Electric Cyan" aria-label="Cyan theme"></button>
+            <button class="seed-dot" data-seed-btn="coral" title="Coral" aria-label="Coral theme"></button>
+          </div>
+          <button class="md-icon-btn tonal" data-theme-toggle aria-label="Toggle color mode">
+            <span class="material-symbols-rounded">light_mode</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="ws-stage-body">
+        <section class="welcome-card">
+          <div class="hero-eyebrow">
+            <span class="material-symbols-rounded filled">verified</span>
+            Turso session active
+          </div>
+          <h2 id="welcomeHeading">Welcome to Uranium</h2>
+          <p>
+            You are signed in and authenticated against your Turso database.
+            Next up: real-time WebSocket channels, custom servers, and direct messages.
+          </p>
+          <a href="/" class="md-btn md-btn-tonal">Back to homepage</a>
+        </section>
+      </div>
+
+      <div class="ws-composer-wrap">
+        <div class="preview-composer">
+          <span class="material-symbols-rounded">add_circle</span>
+          <span>Real-time messaging coming in the next build...</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    async function loadSession() {
+      try {
+        const res = await fetch("/api/auth/me");
+        if (!res.ok) {
+          window.location.href = "/login";
+          return;
+        }
+        const { user } = await res.json();
+        document.getElementById("userDisplayName").textContent = user.displayName;
+        document.getElementById("userHandle").textContent = "@" + user.username;
+        document.getElementById("userInitial").textContent = user.displayName.charAt(0).toUpperCase();
+        document.getElementById("welcomeHeading").textContent = "Welcome to Uranium, " + user.displayName;
+      } catch (_err) {
+        window.location.href = "/login";
+      }
+    }
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      window.location.href = "/login";
+    });
+
+    loadSession();
+  </script>
+</body>
+</html>
