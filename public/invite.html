@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-seed="sage">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Server Invite — Uranium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400..600,0..1,0" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/m3-tokens.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+  <style>
+    .invite-page {
+      min-height: 100vh;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .invite-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 18% 20%, color-mix(in srgb, var(--md-sys-color-primary-container) 70%, transparent) 0%, transparent 52%),
+        radial-gradient(circle at 82% 78%, color-mix(in srgb, var(--md-sys-color-tertiary-container) 55%, transparent) 0%, transparent 50%),
+        var(--md-sys-color-surface);
+      background-size: cover;
+      background-position: center;
+      transition: background-image 250ms ease;
+    }
+
+    .invite-bg.has-banner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(12, 12, 16, 0.45) 0%,
+        rgba(12, 12, 16, 0.72) 100%
+      );
+      backdrop-filter: blur(8px);
+    }
+
+    .invite-top {
+      position: relative;
+      z-index: 10;
+      background: transparent;
+      border-bottom: none;
+      backdrop-filter: none;
+    }
+
+    .invite-main {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 28px 20px 48px;
+    }
+
+    .invite-card {
+      width: 100%;
+      max-width: 470px;
+      padding: 36px 32px 32px;
+      text-align: center;
+      border-radius: var(--md-sys-shape-corner-extra-large);
+      background: color-mix(in srgb, var(--md-sys-color-surface-container-low) 92%, transparent);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      box-shadow: var(--md-sys-elevation-3);
+    }
+
+    .invite-avatar {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 18px;
+      border-radius: 28px;
+      display: grid;
+      place-items: center;
+      font-size: 36px;
+      font-weight: 800;
+      color: #FFFFFF;
+      background: var(--md-sys-color-primary);
+      overflow: hidden;
+      box-shadow: var(--md-sys-elevation-2);
+      border: 3px solid var(--md-sys-color-surface-container-lowest);
+    }
+
+    .invite-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .invite-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 9999px;
+      background: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .invite-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.5rem, 3.5vw, 1.95rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+
+    .invite-desc {
+      margin: 0 0 26px;
+      font-size: 14.5px;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .invite-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .invite-actions .md-btn {
+      flex: 1;
+    }
+  </style>
+</head>
+<body class="invite-page">
+  <div class="invite-bg" id="inviteBg" aria-hidden="true"></div>
+
+  <header class="top-bar invite-top">
+    <div class="container top-bar-inner">
+      <a href="/" class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 100 100">
+            <path fill="var(--md-sys-color-primary-container)" d="M50 4 C57 4 61 11 68 13 C75 15 82 12 87 18 C92 24 89 31 92 38 C95 45 100 50 96 57 C92 64 85 66 83 73 C81 80 84 87 77 91 C70 95 63 91 56 94 C49 97 44 100 37 95 C30 90 29 83 22 80 C15 77 8 80 5 73 C2 66 7 60 5 53 C3 46 0 40 5 33 C10 26 17 26 21 19 C25 12 23 5 31 3 C39 1 43 4 50 4 Z"/>
+          </svg>
+          <span class="material-symbols-rounded filled">bolt</span>
+        </span>
+        Uranium
+      </a>
+      <div class="top-actions">
+        <button class="md-icon-btn tonal" data-theme-toggle aria-label="Toggle color mode">
+          <span class="material-symbols-rounded">light_mode</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="invite-main">
+    <section class="invite-card" id="loadingCard">
+      <div class="invite-pill">Loading invite...</div>
+      <h1>Fetching server details</h1>
+    </section>
+
+    <section class="invite-card" id="errorCard" hidden>
+      <div class="invite-avatar" style="background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container);">
+        <span class="material-symbols-rounded filled" style="font-size: 40px;">link_off</span>
+      </div>
+      <h1>Invite not found</h1>
+      <p class="invite-desc" id="errorMessage">This server invite link is invalid or no longer exists.</p>
+      <div class="invite-actions">
+        <a href="/app" class="md-btn md-btn-filled md-btn-lg">Open Uranium</a>
+        <a href="/" class="md-btn md-btn-tonal md-btn-lg">Go home</a>
+      </div>
+    </section>
+
+    <section class="invite-card" id="inviteCard" hidden>
+      <div class="invite-avatar" id="serverAvatar">U</div>
+      <div class="invite-pill">
+        <span class="material-symbols-rounded filled" style="font-size: 16px;">group</span>
+        <span id="memberCountLabel">1 member</span>
+      </div>
+      <h1 id="inviteHeading">Hey, you've been invited to ...</h1>
+      <p class="invite-desc" id="serverDesc"></p>
+
+      <div class="alert-banner" id="inviteAlert">
+        <span class="material-symbols-rounded">error</span>
+        <span id="inviteAlertText"></span>
+      </div>
+
+      <div class="invite-actions">
+        <button type="button" class="md-btn md-btn-tonal md-btn-lg" id="declineBtn">Decline</button>
+        <button type="button" class="md-btn md-btn-filled md-btn-lg" id="acceptBtn">Accept invite</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SEED_COLORS = {
+      sage: "#4C8C2B",
+      lavender: "#6750A4",
+      ocean: "#0061A4",
+      cyan: "#007BA7",
+      coral: "#B04A4F",
+    };
+
+    function resolveInviteSlug() {
+      const match = window.location.pathname.match(/^\/(?:invite|i)\/([^/]+)/i);
+      if (match) return decodeURIComponent(match[1]);
+
+      const host = window.location.hostname.toLowerCase();
+      const parts = host.split(".");
+      if (
+        parts.length >= 3 &&
+        parts[0] !== "www" &&
+        !host.endsWith(".onrender.com") &&
+        !host.endsWith(".workers.dev")
+      ) {
+        return parts[0];
+      }
+      return "";
+    }
+
+    const slug = resolveInviteSlug();
+    const loadingCard = document.getElementById("loadingCard");
+    const errorCard = document.getElementById("errorCard");
+    const inviteCard = document.getElementById("inviteCard");
+    const inviteBg = document.getElementById("inviteBg");
+
+    let inviteData = null;
+
+    async function loadInvite() {
+      if (!slug) {
+        loadingCard.hidden = true;
+        errorCard.hidden = false;
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/invites/${encodeURIComponent(slug)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Invite not found.");
+        }
+
+        inviteData = data;
+        const s = data.server;
+        document.title = `You've been invited to ${s.name} — Uranium`;
+
+        // Apply banner in background if present, otherwise use Material You theme from server seed
+        if (s.bannerUrl) {
+          inviteBg.style.backgroundImage = `url("${s.bannerUrl}")`;
+          inviteBg.classList.add("has-banner");
+        } else {
+          document.documentElement.setAttribute("data-seed", s.iconSeed || "sage");
+        }
+
+        const avatarEl = document.getElementById("serverAvatar");
+        if (s.iconUrl) {
+          avatarEl.innerHTML = "";
+          const img = document.createElement("img");
+          img.src = s.iconUrl;
+          img.alt = s.name;
+          avatarEl.appendChild(img);
+        } else {
+          avatarEl.textContent = s.name.slice(0, 2).toUpperCase();
+          avatarEl.style.background = SEED_COLORS[s.iconSeed] || SEED_COLORS.sage;
+        }
+
+        document.getElementById("inviteHeading").textContent = `Hey, you've been invited to ${s.name}`;
+        document.getElementById("memberCountLabel").textContent =
+          s.memberCount === 1 ? "1 member" : `${s.memberCount} members`;
+        document.getElementById("serverDesc").textContent =
+          s.description || "Join the conversation on Uranium.";
+
+        const acceptBtn = document.getElementById("acceptBtn");
+        if (data.alreadyMember) {
+          acceptBtn.textContent = "Open server";
+        } else if (!data.authenticated) {
+          acceptBtn.textContent = "Sign in to accept";
+        }
+
+        loadingCard.hidden = true;
+        inviteCard.hidden = false;
+      } catch (err) {
+        document.getElementById("errorMessage").textContent = err.message;
+        loadingCard.hidden = true;
+        errorCard.hidden = false;
+      }
+    }
+
+    document.getElementById("declineBtn").addEventListener("click", () => {
+      window.location.href = inviteData?.authenticated ? "/app" : "/";
+    });
+
+    document.getElementById("acceptBtn").addEventListener("click", async () => {
+      if (!inviteData) return;
+
+      if (!inviteData.authenticated) {
+        const nextUrl = encodeURIComponent(`/invite/${slug}`);
+        window.location.href = `/login?next=${nextUrl}`;
+        return;
+      }
+
+      if (inviteData.alreadyMember) {
+        window.location.href = `/app?server=${encodeURIComponent(inviteData.server.id)}`;
+        return;
+      }
+
+      const btn = document.getElementById("acceptBtn");
+      const alertEl = document.getElementById("inviteAlert");
+      const alertText = document.getElementById("inviteAlertText");
+      alertEl.classList.remove("visible");
+      btn.disabled = true;
+      btn.textContent = "Joining...";
+
+      try {
+        const res = await fetch(`/api/invites/${encodeURIComponent(slug)}/accept`, {
+          method: "POST",
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Unable to join server.");
+        }
+        window.location.href = `/app?server=${encodeURIComponent(data.serverId)}`;
+      } catch (err) {
+        alertText.textContent = err.message;
+        alertEl.classList.add("visible");
+        btn.disabled = false;
+        btn.textContent = "Accept invite";
+      }
+    });
+
+    loadInvite();
+  </script>
+</body>
+</html>

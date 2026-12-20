@@ -16,15 +16,16 @@ const publicDir = path.join(__dirname, "..", "public");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const MAIN_DOMAIN = String(process.env.MAIN_DOMAIN || "").trim().toLowerCase();
 
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "2mb" }));
+app.use(express.json({ limit: "3mb" }));
 app.use(cookieParser());
 
 // API routes
 app.use("/api/auth", authRouter);
-app.use("/api", friendsRouter);
 app.use("/api", serversRouter);
+app.use("/api", friendsRouter);
 
 app.get("/api/health", async (_req, res) => {
   try {
@@ -44,6 +45,42 @@ app.get("/api/health", async (_req, res) => {
   }
 });
 
+// Static assets first so invite subdomains can load CSS/JS cleanly
+app.use(express.static(publicDir, { index: false }));
+
+// Subdomain invite router: e.g. my-server.yourdomain.com -> invite page
+app.get("/", (req, res) => {
+  const host = String(req.hostname || "").toLowerCase();
+  let inviteSubdomain = null;
+
+  if (MAIN_DOMAIN && host.endsWith(`.${MAIN_DOMAIN}`)) {
+    const prefix = host.slice(0, -(MAIN_DOMAIN.length + 1));
+    if (prefix && !prefix.includes(".") && prefix !== "www") {
+      inviteSubdomain = prefix;
+    }
+  } else if (
+    !host.endsWith(".onrender.com") &&
+    !host.endsWith(".workers.dev") &&
+    host !== "localhost" &&
+    !/^\d+\.\d+\.\d+\.\d+$/.test(host)
+  ) {
+    const parts = host.split(".");
+    if (parts.length >= 3 && parts[0] !== "www") {
+      inviteSubdomain = parts[0];
+    }
+  }
+
+  if (inviteSubdomain) {
+    return res.sendFile(path.join(publicDir, "invite.html"));
+  }
+  return res.sendFile(path.join(publicDir, "index.html"));
+});
+
+// Path-based invite routes (works immediately on Render & custom domains)
+app.get(["/invite/:slug", "/i/:slug"], (_req, res) => {
+  res.sendFile(path.join(publicDir, "invite.html"));
+});
+
 // Clean page routes
 app.get("/login", (_req, res) => {
   res.sendFile(path.join(publicDir, "login.html"));
@@ -60,9 +97,6 @@ app.get(["/forgot-password", "/wip"], (_req, res) => {
 app.get("/app", (_req, res) => {
   res.sendFile(path.join(publicDir, "app.html"));
 });
-
-// Static assets & homepage
-app.use(express.static(publicDir));
 
 app.get("*", (_req, res) => {
   res.sendFile(path.join(publicDir, "index.html"));

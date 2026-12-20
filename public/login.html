@@ -87,7 +87,7 @@
 
       <div class="auth-footer">
         Don't have an account?
-        <a href="/account-create" target="_blank" rel="noopener noreferrer" class="m3-link">
+        <a href="/account-create" id="createAccountLink" target="_blank" rel="noopener noreferrer" class="m3-link">
           Let's create one
         </a>
       </div>
@@ -95,6 +95,15 @@
   </main>
 
   <script>
+    const params = new URLSearchParams(window.location.search);
+    const rawNext = params.get("next") || "";
+    const safeNext = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/app";
+
+    if (rawNext && safeNext !== "/app") {
+      const link = document.getElementById("createAccountLink");
+      if (link) link.href = `/account-create?next=${encodeURIComponent(safeNext)}`;
+    }
+
     const authError = document.getElementById("authError");
     const authErrorText = document.getElementById("authErrorText");
     const submitBtn = document.getElementById("submitBtn");
@@ -119,12 +128,11 @@
         : "visibility_off";
     });
 
-    // Redirect if already authenticated
     fetch("/api/auth/me")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data && data.authenticated) {
-          window.location.href = "/app";
+          window.location.href = safeNext;
         }
       })
       .catch(() => {});
@@ -151,7 +159,7 @@
           return;
         }
 
-        window.location.href = "/app";
+        window.location.href = safeNext;
       } catch (_err) {
         showError("Could not reach the server. Check your connection and try again.");
         submitBtn.disabled = false;

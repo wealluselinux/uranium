@@ -15,12 +15,14 @@
     outgoingRequests: [],
     notifications: [],
     unreadCount: 0,
-    // View state: { mode: "home" | "dm" | "server", serverId?, channelId?, friendId? }
     view: { mode: "home", serverId: null, channelId: null, friendId: null },
     messages: [],
     ws: null,
     serverIconDataUrl: "",
     serverIconSeed: "sage",
+    settingsIconDataUrl: "",
+    settingsIconSeed: "sage",
+    settingsBannerDataUrl: "",
   };
 
   // DOM references
@@ -34,6 +36,7 @@
   const notifCountText = document.getElementById("notifCountText");
 
   const wsDrawer = document.getElementById("wsDrawer");
+  const drawerBanner = document.getElementById("drawerBanner");
   const drawerTitle = document.getElementById("drawerTitle");
   const drawerHeaderActions = document.getElementById("drawerHeaderActions");
   const drawerContent = document.getElementById("drawerContent");
@@ -52,6 +55,7 @@
   const addFriendModal = document.getElementById("addFriendModal");
   const serverModal = document.getElementById("serverModal");
   const channelModal = document.getElementById("channelModal");
+  const serverSettingsModal = document.getElementById("serverSettingsModal");
   const snackbar = document.getElementById("snackbar");
 
   let snackbarTimer = null;
@@ -70,6 +74,22 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function slugify(raw) {
+    return String(raw || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-\s]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 32);
+  }
+
+  function getInviteUrl(server) {
+    const slug = server.inviteSlug || server.inviteCode;
+    return `${window.location.origin}/invite/${slug}`;
   }
 
   function formatTime(iso) {
@@ -100,7 +120,7 @@
     return div;
   }
 
-  function resizeImageToDataUrl(file) {
+  function resizeSquareImage(file, size = 256) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error("Could not read image."));
@@ -108,7 +128,6 @@
         const img = new Image();
         img.onerror = () => reject(new Error("Unsupported image format."));
         img.onload = () => {
-          const size = 256;
           const canvas = document.createElement("canvas");
           canvas.width = size;
           canvas.height = size;
@@ -126,6 +145,39 @@
     });
   }
 
+  function resizeBannerImage(file, width = 960, height = 360) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read banner image."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Unsupported image format."));
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+
+          const targetRatio = width / height;
+          const srcRatio = img.width / img.height;
+          let sx = 0, sy = 0, sw = img.width, sh = img.height;
+          if (srcRatio > targetRatio) {
+            sw = img.height * targetRatio;
+            sx = (img.width - sw) / 2;
+          } else {
+            sh = img.width / targetRatio;
+            sy = (img.height - sh) / 2;
+          }
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL("image/webp", 0.8);
+          resolve(dataUrl.startsWith("data:image/webp") ? dataUrl : canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   // =========================================================================
   // Modals
   // =========================================================================
@@ -134,6 +186,7 @@
     addFriendModal.hidden = true;
     serverModal.hidden = true;
     channelModal.hidden = true;
+    serverSettingsModal.hidden = true;
   }
 
   function openModal(dialogEl) {
@@ -175,6 +228,7 @@
         selectHome();
       } else {
         renderDrawer();
+        renderStageHeader();
       }
     }
   }
@@ -232,8 +286,26 @@
       const server = state.servers.find((s) => s.id === state.view.serverId);
       if (!server) return;
 
+      if (server.bannerUrl) {
+        drawerBanner.hidden = false;
+        drawerBanner.style.backgroundImage = `url("${server.bannerUrl}")`;
+      } else {
+        drawerBanner.hidden = true;
+        drawerBanner.style.backgroundImage = "";
+      }
+
       drawerTitle.textContent = server.name;
       drawerHeaderActions.innerHTML = "";
+
+      if (server.role === "owner" || server.role === "admin") {
+        const settingsBtn = document.createElement("button");
+        settingsBtn.type = "button";
+        settingsBtn.className = "md-icon-btn";
+        settingsBtn.title = "Server settings";
+        settingsBtn.innerHTML = '<span class="material-symbols-rounded">settings</span>';
+        settingsBtn.addEventListener("click", () => openServerSettingsModal(server));
+        drawerHeaderActions.appendChild(settingsBtn);
+      }
 
       const addChBtn = document.createElement("button");
       addChBtn.type = "button";
@@ -299,6 +371,8 @@
     }
 
     // Home / Friends Drawer
+    drawerBanner.hidden = true;
+    drawerBanner.style.backgroundImage = "";
     drawerTitle.textContent = "Friends";
     drawerHeaderActions.innerHTML = "";
 
@@ -375,7 +449,7 @@
         stageHeaderTitle.innerHTML = `<span class="material-symbols-rounded">${channelIconName(channel.type)}</span><span>${escapeHtml(channel.name)}</span>`;
         stageTopic.textContent = channel.topic || "";
         copyInviteBtn.hidden = false;
-        inviteCodeLabel.textContent = server.inviteCode;
+        inviteCodeLabel.textContent = `Invite · ${server.inviteSlug || server.inviteCode}`;
         messageInput.placeholder = `Message #${channel.name}...`;
         return;
       }
@@ -587,7 +661,7 @@
   }
 
   // =========================================================================
-  // Modals Logic — Add Friend, Create/Join Server, Create Channel
+  // Modals — Add Friend
   // =========================================================================
   function openAddFriendModal() {
     document.getElementById("friendModalAlert").classList.remove("visible");
@@ -625,7 +699,9 @@
     }
   });
 
-  // Create / Join Server Modal
+  // =========================================================================
+  // Modals — Create / Join Server
+  // =========================================================================
   const tabCreateServer = document.getElementById("tabCreateServer");
   const tabJoinServer = document.getElementById("tabJoinServer");
   const createServerForm = document.getElementById("createServerForm");
@@ -633,6 +709,16 @@
   const serverIconPreview = document.getElementById("serverIconPreview");
   const serverIconFile = document.getElementById("serverIconFile");
   const removeServerIconBtn = document.getElementById("removeServerIconBtn");
+  const serverNameInput = document.getElementById("serverNameInput");
+  const serverInviteSlugInput = document.getElementById("serverInviteSlugInput");
+  const inviteSlugPreview = document.getElementById("inviteSlugPreview");
+
+  function updateInviteSlugPreview() {
+    const custom = slugify(serverInviteSlugInput.value);
+    const fromName = slugify(serverNameInput.value) || "your-server";
+    const activeSlug = custom || fromName;
+    inviteSlugPreview.textContent = `Invite link: ${window.location.host}/invite/${activeSlug}`;
+  }
 
   function updateServerIconPreview() {
     if (state.serverIconDataUrl) {
@@ -643,7 +729,7 @@
       serverIconPreview.appendChild(img);
       removeServerIconBtn.style.display = "inline-flex";
     } else {
-      const name = document.getElementById("serverNameInput").value.trim() || "S";
+      const name = serverNameInput.value.trim() || "S";
       serverIconPreview.textContent = name.slice(0, 2).toUpperCase();
       serverIconPreview.style.background = SEED_COLORS[state.serverIconSeed] || SEED_COLORS.sage;
       removeServerIconBtn.style.display = "none";
@@ -663,19 +749,26 @@
   function openServerModal() {
     state.serverIconDataUrl = "";
     state.serverIconSeed = "sage";
-    document.getElementById("serverNameInput").value = "";
+    serverNameInput.value = "";
+    serverInviteSlugInput.value = "";
     document.getElementById("serverDescInput").value = "";
     document.getElementById("serverFirstChannelInput").value = "general";
     document.getElementById("inviteCodeInput").value = "";
     serverIconFile.value = "";
     setServerModalTab("create");
     updateServerIconPreview();
+    updateInviteSlugPreview();
     openModal(serverModal);
   }
 
   tabCreateServer.addEventListener("click", () => setServerModalTab("create"));
   tabJoinServer.addEventListener("click", () => setServerModalTab("join"));
-  document.getElementById("serverNameInput").addEventListener("input", updateServerIconPreview);
+  serverNameInput.addEventListener("input", () => {
+    updateServerIconPreview();
+    updateInviteSlugPreview();
+  });
+  serverInviteSlugInput.addEventListener("input", updateInviteSlugPreview);
+
   document.getElementById("uploadServerIconBtn").addEventListener("click", () => serverIconFile.click());
   removeServerIconBtn.addEventListener("click", () => {
     state.serverIconDataUrl = "";
@@ -687,7 +780,7 @@
     const file = serverIconFile.files?.[0];
     if (!file) return;
     try {
-      state.serverIconDataUrl = await resizeImageToDataUrl(file);
+      state.serverIconDataUrl = await resizeSquareImage(file, 256);
       updateServerIconPreview();
     } catch (err) {
       document.getElementById("serverModalAlertText").textContent = err.message;
@@ -719,7 +812,8 @@
       const data = await api("/api/servers", {
         method: "POST",
         body: JSON.stringify({
-          name: document.getElementById("serverNameInput").value.trim(),
+          name: serverNameInput.value.trim(),
+          inviteSlug: serverInviteSlugInput.value.trim(),
           description: document.getElementById("serverDescInput").value.trim(),
           initialChannel: document.getElementById("serverFirstChannelInput").value.trim() || "general",
           iconUrl: state.serverIconDataUrl,
@@ -765,7 +859,157 @@
     }
   });
 
-  // Create Channel Modal
+  // =========================================================================
+  // Modals — Server Settings (Name, Description, Icon, Banner)
+  // =========================================================================
+  const settingsBannerPreview = document.getElementById("settingsBannerPreview");
+  const settingsBannerFile = document.getElementById("settingsBannerFile");
+  const removeBannerBtn = document.getElementById("removeBannerBtn");
+  const settingsIconPreview = document.getElementById("settingsIconPreview");
+  const settingsIconFile = document.getElementById("settingsIconFile");
+  const removeSettingsIconBtn = document.getElementById("removeSettingsIconBtn");
+  const settingsNameInput = document.getElementById("settingsNameInput");
+  const settingsDescInput = document.getElementById("settingsDescInput");
+  const settingsInviteUrl = document.getElementById("settingsInviteUrl");
+
+  function updateSettingsPreviews() {
+    if (state.settingsBannerDataUrl) {
+      settingsBannerPreview.style.backgroundImage = `url("${state.settingsBannerDataUrl}")`;
+      settingsBannerPreview.innerHTML = "";
+      removeBannerBtn.hidden = false;
+    } else {
+      settingsBannerPreview.style.backgroundImage = "";
+      settingsBannerPreview.innerHTML = '<span class="banner-placeholder-text">Material You Theme (default)</span>';
+      removeBannerBtn.hidden = true;
+    }
+
+    if (state.settingsIconDataUrl) {
+      settingsIconPreview.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = state.settingsIconDataUrl;
+      img.alt = "Server picture";
+      settingsIconPreview.appendChild(img);
+      removeSettingsIconBtn.hidden = false;
+    } else {
+      const name = settingsNameInput.value.trim() || "S";
+      settingsIconPreview.textContent = name.slice(0, 2).toUpperCase();
+      settingsIconPreview.style.background = SEED_COLORS[state.settingsIconSeed] || SEED_COLORS.sage;
+      removeSettingsIconBtn.hidden = true;
+    }
+
+    document.querySelectorAll("[data-settings-seed]").forEach((el) => {
+      el.setAttribute("aria-pressed", String(el.dataset.settingsSeed === state.settingsIconSeed));
+    });
+  }
+
+  function openServerSettingsModal(server) {
+    document.getElementById("settingsModalAlert").classList.remove("visible");
+    state.settingsIconDataUrl = server.iconUrl || "";
+    state.settingsIconSeed = server.iconSeed || "sage";
+    state.settingsBannerDataUrl = server.bannerUrl || "";
+    settingsNameInput.value = server.name || "";
+    settingsDescInput.value = server.description || "";
+    settingsInviteUrl.textContent = getInviteUrl(server);
+    settingsBannerFile.value = "";
+    settingsIconFile.value = "";
+    updateSettingsPreviews();
+    openModal(serverSettingsModal);
+  }
+
+  settingsNameInput.addEventListener("input", updateSettingsPreviews);
+  document.getElementById("uploadBannerBtn").addEventListener("click", () => settingsBannerFile.click());
+  removeBannerBtn.addEventListener("click", () => {
+    state.settingsBannerDataUrl = "";
+    settingsBannerFile.value = "";
+    updateSettingsPreviews();
+  });
+
+  settingsBannerFile.addEventListener("change", async () => {
+    const file = settingsBannerFile.files?.[0];
+    if (!file) return;
+    try {
+      state.settingsBannerDataUrl = await resizeBannerImage(file, 960, 360);
+      updateSettingsPreviews();
+    } catch (err) {
+      document.getElementById("settingsModalAlertText").textContent = err.message;
+      document.getElementById("settingsModalAlert").classList.add("visible");
+    }
+  });
+
+  document.getElementById("uploadSettingsIconBtn").addEventListener("click", () => settingsIconFile.click());
+  removeSettingsIconBtn.addEventListener("click", () => {
+    state.settingsIconDataUrl = "";
+    settingsIconFile.value = "";
+    updateSettingsPreviews();
+  });
+
+  settingsIconFile.addEventListener("change", async () => {
+    const file = settingsIconFile.files?.[0];
+    if (!file) return;
+    try {
+      state.settingsIconDataUrl = await resizeSquareImage(file, 256);
+      updateSettingsPreviews();
+    } catch (err) {
+      document.getElementById("settingsModalAlertText").textContent = err.message;
+      document.getElementById("settingsModalAlert").classList.add("visible");
+    }
+  });
+
+  document.querySelectorAll("[data-settings-seed]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.settingsIconSeed = btn.dataset.settingsSeed || "sage";
+      state.settingsIconDataUrl = "";
+      settingsIconFile.value = "";
+      updateSettingsPreviews();
+    });
+  });
+
+  document.getElementById("settingsCopyInviteBtn").addEventListener("click", async () => {
+    const url = settingsInviteUrl.textContent;
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Invite link copied!");
+    } catch {
+      showToast(url);
+    }
+  });
+
+  document.getElementById("serverSettingsForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (state.view.mode !== "server" || !state.view.serverId) return;
+
+    const alertEl = document.getElementById("settingsModalAlert");
+    const alertText = document.getElementById("settingsModalAlertText");
+    const btn = document.getElementById("saveSettingsBtn");
+    alertEl.classList.remove("visible");
+    btn.disabled = true;
+
+    try {
+      await api(`/api/servers/${state.view.serverId}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          name: settingsNameInput.value.trim(),
+          description: settingsDescInput.value.trim(),
+          iconUrl: state.settingsIconDataUrl,
+          iconSeed: state.settingsIconSeed,
+          bannerUrl: state.settingsBannerDataUrl,
+        }),
+      });
+      closeAllModals();
+      await refreshServers();
+      showToast("Server settings saved!");
+    } catch (err) {
+      alertText.textContent = err.message;
+      alertEl.classList.add("visible");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // =========================================================================
+  // Modals — Create Channel
+  // =========================================================================
   function openCreateChannelModal() {
     document.getElementById("channelModalAlert").classList.remove("visible");
     document.getElementById("channelNameInput").value = "";
@@ -930,11 +1174,12 @@
   copyInviteBtn.addEventListener("click", async () => {
     const server = state.servers.find((s) => s.id === state.view.serverId);
     if (!server) return;
+    const url = getInviteUrl(server);
     try {
-      await navigator.clipboard.writeText(server.inviteCode);
-      showToast(`Copied invite code: ${server.inviteCode}`);
+      await navigator.clipboard.writeText(url);
+      showToast(`Copied invite link: ${url}`);
     } catch {
-      showToast(`Invite code: ${server.inviteCode}`);
+      showToast(url);
     }
   });
 
@@ -956,7 +1201,15 @@
       );
 
       await Promise.all([refreshServers(), refreshFriends(), refreshNotifications()]);
-      selectHome();
+
+      const params = new URLSearchParams(window.location.search);
+      const targetServerId = params.get("server");
+      if (targetServerId && state.servers.some((s) => s.id === targetServerId)) {
+        await selectServer(targetServerId);
+      } else {
+        selectHome();
+      }
+
       connectWebSocket();
     } catch {
       window.location.href = "/login";

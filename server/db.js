@@ -34,6 +34,19 @@ async function ensureColumn(db, table, columnDef) {
   }
 }
 
+function fallbackSlug(name, id) {
+  const base = String(name || "server")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-\s]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 24);
+  const suffix = String(id || "").replace(/[^a-z0-9]/gi, "").slice(0, 4).toLowerCase() || "srv";
+  return base.length >= 3 ? `${base}-${suffix}` : `server-${suffix}`;
+}
+
 export async function initDatabase() {
   const db = getDb();
 
@@ -87,6 +100,8 @@ export async function initDatabase() {
         description TEXT NOT NULL DEFAULT '',
         icon_url TEXT NOT NULL DEFAULT '',
         icon_seed TEXT NOT NULL DEFAULT 'sage',
+        banner_url TEXT NOT NULL DEFAULT '',
+        invite_slug TEXT NOT NULL DEFAULT '',
         invite_code TEXT NOT NULL UNIQUE,
         owner_id TEXT NOT NULL,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -145,6 +160,24 @@ export async function initDatabase() {
   // Safe migrations for existing Turso databases
   await ensureColumn(db, "users", "avatar_url TEXT NOT NULL DEFAULT ''");
   await ensureColumn(db, "users", "bio TEXT NOT NULL DEFAULT ''");
+  await ensureColumn(db, "servers", "banner_url TEXT NOT NULL DEFAULT ''");
+  await ensureColumn(db, "servers", "invite_slug TEXT NOT NULL DEFAULT ''");
+
+  // Backfill invite_slug for any pre-existing servers created before v0.4
+  const missingSlugs = await db.execute(
+    `SELECT id, name FROM servers WHERE invite_slug IS NULL OR invite_slug = ''`
+  );
+  for (const row of missingSlugs.rows) {
+    const slug = fallbackSlug(row.name, row.id);
+    await db.execute({
+      sql: `UPDATE servers SET invite_slug = ? WHERE id = ?`,
+      args: [slug, String(row.id)],
+    });
+  }
+
+  await db.execute(
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_servers_invite_slug ON servers(invite_slug) WHERE invite_slug != ''`
+  );
 
   initialized = true;
   return true;

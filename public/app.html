@@ -42,18 +42,13 @@
 
     <!-- Middle Drawer: Friends OR Server Channels -->
     <aside class="ws-drawer" id="wsDrawer" aria-label="Navigation Drawer">
+      <div class="ws-drawer-banner" id="drawerBanner" hidden></div>
       <div class="ws-drawer-header">
         <div class="ws-drawer-title" id="drawerTitle">Friends</div>
-        <div class="ws-drawer-header-actions" id="drawerHeaderActions">
-          <button type="button" class="md-icon-btn" id="drawerAddFriendBtn" title="Add friend">
-            <span class="material-symbols-rounded">person_add</span>
-          </button>
-        </div>
+        <div class="ws-drawer-header-actions" id="drawerHeaderActions"></div>
       </div>
 
-      <div class="ws-drawer-scroll" id="drawerContent">
-        <!-- Populated dynamically by /js/app.js -->
-      </div>
+      <div class="ws-drawer-scroll" id="drawerContent"></div>
 
       <div class="ws-user-bar">
         <div class="ws-user-info">
@@ -88,7 +83,7 @@
         <div class="top-actions">
           <button type="button" class="md-btn md-btn-tonal invite-chip-btn" id="copyInviteBtn" hidden>
             <span class="material-symbols-rounded">link</span>
-            <span id="inviteCodeLabel">Invite</span>
+            <span id="inviteCodeLabel">Copy invite</span>
           </button>
           <div class="seed-picker" role="group" aria-label="Dynamic color theme">
             <button class="seed-dot" data-seed-btn="sage" title="Uranium Sage" aria-label="Sage theme"></button>
@@ -100,7 +95,7 @@
         </div>
       </header>
 
-      <!-- Lonely Empty State (shown on home when no chat is selected) -->
+      <!-- Lonely Empty State (only shown on Home when no chat is selected) -->
       <div class="ws-empty-state" id="emptyStateView">
         <div class="lonely-card">
           <div class="wip-emblem" aria-hidden="true">
@@ -126,7 +121,7 @@
         </div>
       </div>
 
-      <!-- Live Chat Feed (hidden until a channel or DM is open) -->
+      <!-- Live Chat Feed -->
       <div class="ws-chat-container" id="chatView" hidden>
         <div class="ws-messages-feed" id="messagesFeed"></div>
         <form class="ws-composer-form" id="messageForm" autocomplete="off">
@@ -213,7 +208,7 @@
 
     <div class="segmented-group" role="tablist">
       <button type="button" class="segmented-btn" id="tabCreateServer" aria-selected="true">Create new</button>
-      <button type="button" class="segmented-btn" id="tabJoinServer" aria-selected="false">Join with code</button>
+      <button type="button" class="segmented-btn" id="tabJoinServer" aria-selected="false">Join server</button>
     </div>
 
     <div class="alert-banner" id="serverModalAlert">
@@ -250,6 +245,17 @@
       </div>
 
       <div class="md-field">
+        <label for="serverInviteSlugInput">Permanent invite handle (optional)</label>
+        <input class="md-input" id="serverInviteSlugInput" type="text" maxlength="32" placeholder="Leave blank to use server name" />
+        <div class="field-hint">
+          <span id="inviteSlugPreview">Invite link: /invite/my-awesome-server</span>
+        </div>
+        <div class="field-hint">
+          <span>Locked after creation — cannot be changed later.</span>
+        </div>
+      </div>
+
+      <div class="md-field">
         <label for="serverDescInput">Description (optional)</label>
         <input class="md-input" id="serverDescInput" type="text" maxlength="200" placeholder="What is this community about?" />
       </div>
@@ -271,8 +277,8 @@
     <!-- Join Server Form -->
     <form class="auth-form" id="joinServerForm" hidden>
       <div class="md-field">
-        <label for="inviteCodeInput">Invite code</label>
-        <input class="md-input" id="inviteCodeInput" type="text" placeholder="UR-XXXXXX" required />
+        <label for="inviteCodeInput">Invite link, handle, or code</label>
+        <input class="md-input" id="inviteCodeInput" type="text" placeholder="my-server or https://.../invite/my-server" required />
       </div>
       <div class="md-dialog-actions">
         <button type="button" class="md-btn md-btn-text" data-close-modal>Cancel</button>
@@ -331,6 +337,89 @@
       <div class="md-dialog-actions">
         <button type="button" class="md-btn md-btn-text" data-close-modal>Cancel</button>
         <button type="submit" class="md-btn md-btn-filled" id="createChannelSubmitBtn">Create channel</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal 4: Server Settings (Name, Description, Icon, Banner & Locked Invite) -->
+  <div class="md-dialog" id="serverSettingsModal" role="dialog" aria-modal="true" aria-labelledby="serverSettingsTitle" hidden>
+    <div class="md-dialog-header">
+      <h2 id="serverSettingsTitle">Server settings</h2>
+      <button type="button" class="md-icon-btn" data-close-modal aria-label="Close">
+        <span class="material-symbols-rounded">close</span>
+      </button>
+    </div>
+
+    <div class="alert-banner" id="settingsModalAlert">
+      <span class="material-symbols-rounded">error</span>
+      <span id="settingsModalAlertText"></span>
+    </div>
+
+    <form class="auth-form" id="serverSettingsForm">
+      <!-- Server Banner Picker -->
+      <div class="md-field">
+        <label>Server banner (shown on invite page &amp; drawer)</label>
+        <div class="banner-preview-box" id="settingsBannerPreview">
+          <span class="banner-placeholder-text">Material You Theme (default)</span>
+        </div>
+        <input type="file" id="settingsBannerFile" accept="image/*" hidden />
+        <div class="avatar-upload-actions" style="justify-content: flex-start;">
+          <button type="button" class="md-btn md-btn-tonal" id="uploadBannerBtn">
+            <span class="material-symbols-rounded">panorama</span>
+            Upload banner
+          </button>
+          <button type="button" class="md-btn md-btn-text" id="removeBannerBtn" hidden>
+            Use Material You theme
+          </button>
+        </div>
+      </div>
+
+      <!-- Server Icon Picker -->
+      <div class="avatar-picker-box compact">
+        <div class="avatar-preview-lg sm" id="settingsIconPreview">S</div>
+        <input type="file" id="settingsIconFile" accept="image/*" hidden />
+        <div class="avatar-upload-actions">
+          <button type="button" class="md-btn md-btn-tonal" id="uploadSettingsIconBtn">
+            <span class="material-symbols-rounded">add_photo_alternate</span>
+            Change picture
+          </button>
+          <button type="button" class="md-btn md-btn-text" id="removeSettingsIconBtn" hidden>
+            Remove
+          </button>
+        </div>
+        <div class="avatar-presets" role="group" aria-label="Server color badge">
+          <button type="button" class="avatar-preset" data-settings-seed="sage" aria-pressed="false"></button>
+          <button type="button" class="avatar-preset" data-settings-seed="lavender" aria-pressed="false"></button>
+          <button type="button" class="avatar-preset" data-settings-seed="ocean" aria-pressed="false"></button>
+          <button type="button" class="avatar-preset" data-settings-seed="cyan" aria-pressed="false"></button>
+          <button type="button" class="avatar-preset" data-settings-seed="coral" aria-pressed="false"></button>
+        </div>
+      </div>
+
+      <div class="md-field">
+        <label for="settingsNameInput">Server name</label>
+        <input class="md-input" id="settingsNameInput" type="text" maxlength="50" required />
+      </div>
+
+      <div class="md-field">
+        <label for="settingsDescInput">Description</label>
+        <input class="md-input" id="settingsDescInput" type="text" maxlength="200" placeholder="Tell people what your server is about" />
+      </div>
+
+      <div class="md-field">
+        <label>Permanent invite link (locked)</label>
+        <div class="locked-invite-row">
+          <span class="material-symbols-rounded">lock</span>
+          <code id="settingsInviteUrl"></code>
+          <button type="button" class="md-icon-btn" id="settingsCopyInviteBtn" title="Copy invite link">
+            <span class="material-symbols-rounded">content_copy</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="md-dialog-actions">
+        <button type="button" class="md-btn md-btn-text" data-close-modal>Cancel</button>
+        <button type="submit" class="md-btn md-btn-filled" id="saveSettingsBtn">Save changes</button>
       </div>
     </form>
   </div>
